@@ -1,0 +1,440 @@
+/* ================================================================
+   STOPWATCH – stopwatch.css
+   Design: dark cosmic glassmorphism · Space Grotesk + JetBrains Mono
+   ================================================================ */
+
+/* ── CSS Variables ── */
+:root {
+  --c-bg        : #05050f;
+  --c-glass-bg  : rgba(255, 255, 255, 0.045);
+  --c-glass-border: rgba(255, 255, 255, 0.1);
+  --c-text      : #f0f0ff;
+  --c-muted     : rgba(240, 240, 255, 0.45);
+  --c-accent    : #7c6aff;        /* violet */
+  --c-accent2   : #40e0c8;        /* teal   */
+  --c-start     : #3dffa3;        /* green  */
+  --c-pause     : #ffcb47;        /* amber  */
+  --c-lap       : #7c6aff;        /* violet */
+  --c-reset     : #ff6b8a;        /* rose   */
+  --c-fastest   : #3dffa3;
+  --c-slowest   : #ff6b8a;
+
+  --card-radius : 28px;
+  --btn-radius  : 14px;
+  --transition  : 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-mono   : 'JetBrains Mono', monospace;
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ul { list-style: none; }
+button { font: inherit; cursor: pointer; border: none; outline: none; }
+svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+
+/* ── Body / Page ── */
+html, body {
+  height: 100%;
+}
+body {
+  min-height: 100vh;
+  font-family: var(--font-display);
+  background: var(--c-bg);
+  color: var(--c-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ── Animated background orbs ── */
+.bg-orbs {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.35;
+  animation: orbFloat 18s ease-in-out infinite alternate;
+}
+.orb-1 {
+  width: 540px; height: 540px;
+  background: radial-gradient(circle, #6c3fff 0%, transparent 70%);
+  top: -180px; left: -120px;
+  animation-duration: 20s;
+}
+.orb-2 {
+  width: 460px; height: 460px;
+  background: radial-gradient(circle, #00d4b8 0%, transparent 70%);
+  bottom: -160px; right: -100px;
+  animation-duration: 25s;
+  animation-delay: -8s;
+}
+.orb-3 {
+  width: 380px; height: 380px;
+  background: radial-gradient(circle, #ff4e8e 0%, transparent 70%);
+  top: 40%; left: 55%;
+  animation-duration: 22s;
+  animation-delay: -14s;
+  opacity: 0.2;
+}
+@keyframes orbFloat {
+  0%   { transform: translate(0, 0) scale(1); }
+  33%  { transform: translate(40px, -60px) scale(1.08); }
+  66%  { transform: translate(-30px, 40px) scale(0.94); }
+  100% { transform: translate(20px, -20px) scale(1.04); }
+}
+
+/* ── Card ── */
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  background: var(--c-glass-bg);
+  border: 1px solid var(--c-glass-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 32px 80px rgba(0, 0, 0, 0.6),
+    0 4px 16px rgba(0, 0, 0, 0.4);
+  padding: 32px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* ── Card Header ── */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 10px var(--c-accent);
+  flex-shrink: 0;
+}
+.brand-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  flex: 1;
+}
+.kb-hint {
+  font-size: 1.1rem;
+  color: var(--c-muted);
+  cursor: default;
+  opacity: 0.6;
+  transition: opacity var(--transition);
+}
+.kb-hint:hover { opacity: 1; }
+
+/* ── Time Display ── */
+.display {
+  display: flex;
+  justify-content: center;
+}
+.time-wrap {
+  position: relative;
+  width: 260px;
+  height: 260px;
+}
+
+/* SVG ring */
+.progress-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);  /* start arc from top */
+}
+.ring-track {
+  fill: none;
+  stroke: rgba(255,255,255,0.06);
+  stroke-width: 4;
+}
+.ring-fill {
+  fill: none;
+  stroke: url(#ringGrad);
+  stroke-width: 4;
+  stroke-linecap: round;
+  /* circumference ≈ 628; set via JS */
+  stroke-dasharray: 628;
+  stroke-dashoffset: 628;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+/* Digits inside ring */
+.digits {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 50px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 2.4rem;
+  letter-spacing: -1px;
+  color: var(--c-text);
+  /* slight text-shadow glow */
+  text-shadow: 0 0 24px rgba(124, 106, 255, 0.5);
+  gap: 1px;
+  user-select: none;
+}
+.sep {
+  color: var(--c-muted);
+  font-weight: 300;
+  margin: 0 1px;
+  line-height: 1;
+}
+.sep.dot {
+  font-size: 1.8rem;
+  align-self: flex-end;
+  margin-bottom: 4px;
+}
+.ms {
+  font-size: 1.6rem;
+  color: var(--c-muted);
+  align-self: flex-end;
+  margin-bottom: 3px;
+  letter-spacing: 0;
+}
+
+/* Running pulse on ring */
+.ring-fill.running {
+  filter: drop-shadow(0 0 6px var(--c-accent));
+}
+
+/* ── Controls ── */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: var(--btn-radius);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+  transition:
+    background var(--transition),
+    transform var(--transition),
+    box-shadow var(--transition),
+    opacity var(--transition);
+  color: var(--c-text);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Ripple base */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 50% 50%;
+  width: 0; height: 0;
+  background: rgba(255,255,255,0.15);
+  border-radius: 50%;
+  transition: inset 0.4s ease, width 0.4s ease, height 0.4s ease, opacity 0.4s ease;
+  opacity: 0;
+}
+.btn:not(:disabled):active::after {
+  inset: -50%;
+  width: 200%; height: 200%;
+  opacity: 1;
+  transition: none;
+}
+
+.btn svg {
+  width: 18px; height: 18px;
+  flex-shrink: 0;
+}
+
+/* Individual button themes */
+.btn-start  {
+  background: rgba(61, 255, 163, 0.12);
+  border-color: rgba(61, 255, 163, 0.25);
+  color: var(--c-start);
+}
+.btn-start:not(:disabled):hover  {
+  background: rgba(61, 255, 163, 0.22);
+  box-shadow: 0 0 18px rgba(61, 255, 163, 0.2);
+}
+
+.btn-pause  {
+  background: rgba(255, 203, 71, 0.10);
+  border-color: rgba(255, 203, 71, 0.22);
+  color: var(--c-pause);
+}
+.btn-pause:not(:disabled):hover  {
+  background: rgba(255, 203, 71, 0.2);
+  box-shadow: 0 0 18px rgba(255, 203, 71, 0.18);
+}
+
+.btn-lap    {
+  background: rgba(124, 106, 255, 0.12);
+  border-color: rgba(124, 106, 255, 0.25);
+  color: var(--c-lap);
+}
+.btn-lap:not(:disabled):hover    {
+  background: rgba(124, 106, 255, 0.22);
+  box-shadow: 0 0 18px rgba(124, 106, 255, 0.2);
+}
+
+.btn-reset  {
+  background: rgba(255, 107, 138, 0.10);
+  border-color: rgba(255, 107, 138, 0.22);
+  color: var(--c-reset);
+}
+.btn-reset:not(:disabled):hover  {
+  background: rgba(255, 107, 138, 0.20);
+  box-shadow: 0 0 18px rgba(255, 107, 138, 0.18);
+}
+
+/* Active press */
+.btn:not(:disabled):active { transform: scale(0.96); }
+
+/* Disabled state */
+.btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ── Lap Section ── */
+.lap-section {
+  min-height: 0;
+}
+
+.lap-header {
+  display: grid;
+  grid-template-columns: 60px 1fr 1fr;
+  gap: 8px;
+  padding: 0 4px 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+.lap-empty {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--c-muted);
+  padding: 12px 0 4px;
+}
+
+.lap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0;
+  /* Custom scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+.lap-list::-webkit-scrollbar { width: 4px; }
+.lap-list::-webkit-scrollbar-track { background: transparent; }
+.lap-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+/* Individual lap row */
+.lap-item {
+  display: grid;
+  grid-template-columns: 60px 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 4px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--c-text);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: background var(--transition);
+
+  /* Entrance animation */
+  animation: lapSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.lap-item:hover { background: rgba(255,255,255,0.04); }
+
+@keyframes lapSlideIn {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.lap-num {
+  font-weight: 700;
+  color: var(--c-muted);
+  font-size: 0.78rem;
+}
+
+/* Badge for fastest / slowest */
+.lap-badge {
+  display: inline-block;
+  font-size: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.badge-fast {
+  background: rgba(61, 255, 163, 0.15);
+  color: var(--c-fastest);
+  border: 1px solid rgba(61, 255, 163, 0.3);
+}
+.badge-slow {
+  background: rgba(255, 107, 138, 0.15);
+  color: var(--c-slowest);
+  border: 1px solid rgba(255, 107, 138, 0.3);
+}
+
+/* Highlight rows */
+.lap-item.fastest .lap-split { color: var(--c-fastest); }
+.lap-item.slowest .lap-split { color: var(--c-slowest); }
+
+/* ── SVG gradient def (injected inline) ── */
+/* defined in JS as an inline <defs> */
+
+/* ── Responsive ── */
+@media (max-width: 420px) {
+  .card { padding: 24px 18px 22px; gap: 22px; }
+  .digits { font-size: 1.9rem; }
+  .ms { font-size: 1.3rem; }
+  .time-wrap { width: 190px; height: 190px; }
+  .btn { padding: 12px 10px; font-size: 0.82rem; gap: 6px; }
+  .btn svg { width: 16px; height: 16px; }
+}
+
+@media (max-width: 320px) {
+  .controls { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .digits { font-size: 1.6rem; letter-spacing: -2px; }
+}
